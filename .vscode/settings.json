@@ -4,6 +4,7 @@
         "nullglob",
         "pipefail",
         "RRGGBB",
-        "shopt"
+        "shopt",
+        "sigstore"
     ]
 }
