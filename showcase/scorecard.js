@@ -122,10 +122,26 @@ function renderPage(history, date) {
 
   const latest = byDate.get(date);
   const latestScore = latest ? latest.score.toFixed(1) : "—";
-  const rows = latest?.checks.map((check) => `
-      <tr><th scope="row">${escapeHtml(check.name)}</th><td>${check.score === -1 ? "判定不能" : `${check.score}/10`}</td><td>${escapeHtml(check.reason)}</td></tr>`).join("\n") ?? "";
-  const table = latest?.checks.length
-    ? `<div class="table-wrap"><table><thead><tr><th>チェック</th><th>スコア</th><th>理由</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  const checkNames = [...new Set(history.flatMap((entry) => entry.checks.map((check) => check.name)))].sort();
+  const rows = checkNames.map((name) => {
+    const observations = dates.map((day) => {
+      const check = byDate.get(day)?.checks.find((entry) => entry.name === name);
+      return check ? check.score : null;
+    });
+    const scoredObservations = observations.filter((score) => score !== null && score >= 0);
+    const delta = scoredObservations.length > 1
+      ? scoredObservations.at(-1) - scoredObservations[0]
+      : null;
+    const deltaLabel = delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}`;
+    const latestReason = latest?.checks.find((check) => check.name === name)?.reason ?? "—";
+    const cells = observations.map((score) => {
+      const value = score === null ? "—" : score === -1 ? "判定不能" : `${score}/10`;
+      return `<td>${value}</td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(name)}</th>${cells}<td>${deltaLabel}</td><td>${escapeHtml(latestReason)}</td></tr>`;
+  }).join("\n");
+  const table = rows
+    ? `<div class="table-wrap"><table><thead><tr><th>チェック</th>${dates.map((day) => `<th>${day.slice(5)}</th>`).join("")}<th>変化</th><th>最新の理由</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : "<p>チェック結果がありません。</p>";
 
   return `<!doctype html>
@@ -158,7 +174,7 @@ function renderPage(history, date) {
   <main>
     <p><a href="../">← ショーケースへ戻る</a></p>
     <h1>OpenSSF Scorecard</h1>
-    <p>直近5日間のスコア推移とチェック結果です。</p>
+    <p>直近5日間の総合スコアと、チェックごとのスコア変遷です。</p>
     <section class="card" aria-labelledby="history-heading">
       <h2 id="history-heading">スコア推移</h2>
       <p class="score">${latestScore}<small> / 10 ・ ${date}</small></p>
@@ -168,7 +184,8 @@ function renderPage(history, date) {
       </svg>
     </section>
     <section class="card" aria-labelledby="checks-heading">
-      <h2 id="checks-heading">最新のチェック</h2>
+      <h2 id="checks-heading">チェック別スコアの変遷</h2>
+      <p>「変化」は期間内で最初に計測できたスコアから最新スコアへの差分です。判定不能は Scorecard の値 -1 を示します。</p>
       ${table}
     </section>
   </main>

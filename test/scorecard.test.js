@@ -13,8 +13,8 @@ test("Scorecard JSON を直近5日分の履歴とグラフページに変換す�
   const site = join(root, "site");
   await mkdir(join(root, "scorecard"));
   await writeFile(history, JSON.stringify([
-    { date: "2026-03-01", score: 6.5, checks: [] },
-    { date: "2026-03-02", score: 7, checks: [] },
+    { date: "2026-03-01", score: 6.5, checks: [{ name: "CI-Tests", score: 4, reason: "Tests found" }] },
+    { date: "2026-03-02", score: 7, checks: [{ name: "CI-Tests", score: 6, reason: "Tests found" }] },
   ]));
   await writeFile(results, JSON.stringify({
     date: "2026-03-03T00:00:00Z",
@@ -24,6 +24,7 @@ test("Scorecard JSON を直近5日分の履歴とグラフページに変換す�
     checks: [
       { name: "Binary-Artifacts", score: 10, reason: "<script>alert('x')</script>" },
       { name: "Branch-Protection", score: -1, reason: "No default branch" },
+      { name: "CI-Tests", score: 7, reason: "CI test results vary" },
     ],
   }));
 
@@ -38,6 +39,11 @@ test("Scorecard JSON を直近5日分の履歴とグラフページに変換す�
   const html = await readFile(join(site, "index.html"), "utf8");
   assert.match(html, /8\.5/);
   assert.match(html, /Binary-Artifacts/);
+  assert.match(html, /CI-Tests/);
+  assert.match(html, /4\/10/);
+  assert.match(html, /6\/10/);
+  assert.match(html, /7\/10/);
+  assert.match(html, /\+3/);
   assert.match(html, /判定不能/);
   assert.match(html, /&lt;script&gt;alert\(&#39;x&#39;\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/i);
