@@ -62,7 +62,7 @@ The `release` job runs only when a push to `main` changes the version and both v
 
 1. Run `npm pack` to generate the npm package (`.tgz`) for the GitHub Release.
 2. Use GitHub's `actions/attest` to generate SLSA build provenance for the package and register it with GitHub Attestations. Verify the attestation with the GitHub CLI, then prepare the Sigstore bundle (`.sigstore.json`) for upload.
-3. If the `v<version>` GitHub Release does not exist, create it for the target commit with generated release notes, and attach the package and bundle. If the release already exists, upload both files and replace any assets with the same names.
+3. If the `v<version>` GitHub Release does not exist, GitHub automatically generates notes categorized by the [release notes configuration](../../.github/release.yml), including PRs since the previous release. Create the release for the target commit and attach the package and bundle. If the release already exists, upload both files and replace any assets with the same names.
 4. Run `npm stage publish` to stage the package for review.
 
 Staging is not the final publication. This workflow does not approve or publish the staged package. A push that does not change the version, or a manual workflow run, does not run the `release` job.

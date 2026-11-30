@@ -62,7 +62,7 @@ mainへのpushでバージョンが変わり、バージョン取得とビルド
 
 1. `npm pack` でGitHub Releaseに添付するnpmパッケージ（`.tgz`）を生成します。
 2. GitHub提供の `actions/attest` でパッケージのSLSA provenanceを作成し、GitHub Attestationsに登録します。GitHub CLIで検証してから、Sigstoreバンドル（`.sigstore.json`）を添付用に用意します。
-3. `v<version>` のGitHub Releaseがなければ、対象コミットを指定してリリースノート付きで作成し、パッケージとバンドルを添付します。既存のReleaseには両ファイルをアップロードし、同名のアセットがあれば置き換えます。
+3. `v<version>` のGitHub Releaseがなければ、[リリースノート設定](../../.github/release.yml)に従ってGitHubが前回リリース以降のPRを分類したノートを自動生成し、対象コミットのReleaseを作成します。パッケージとバンドルも添付します。既存のReleaseには両ファイルをアップロードし、同名のアセットがあれば置き換えます。
 4. `npm stage publish` を実行し、パッケージをレビュー用にステージングします。
 
 ステージングは最終公開と区別してください。このワークフローには、ステージング後の承認・最終公開を行う処理は含まれていません。また、バージョンを変えないpushや手動実行ではreleaseジョブは実行されません。
