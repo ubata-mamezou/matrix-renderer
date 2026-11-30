@@ -20,6 +20,7 @@ test("YAML と両形式の画像を安全に並べ、生成バージョンを表
   await buildShowcase(examples, site, "0.4.0");
   const html = await readFile(join(site, "index.html"), "utf8");
   assert.match(html, /matrix-renderer v0\.4\.0/);
+  assert.match(html, /href="scorecard\/">OpenSSF Scorecard/);
   assert.match(html, /examples\/example%20%26%20one\.yaml/);
   assert.match(html, /images\/example%20%26%20one\.png/);
   assert.match(html, /images\/example%20%26%20one\.svg/);

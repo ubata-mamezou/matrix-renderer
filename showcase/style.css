@@ -11,9 +11,10 @@ a { color: inherit; }
 .wrap { width: min(1450px, calc(100% - 48px)); margin: 0 auto; }
 .hero { background: radial-gradient(circle at 85% 15%, #d7edff 0, transparent 33%), radial-gradient(circle at 65% 80%, #f6e5ff 0, transparent 30%), #eef3ff; border-bottom: 1px solid #dfe5f4; }
 nav { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; }
+.nav-links { display: flex; gap: 20px; align-items: center; }
 .brand { font-weight: 800; text-decoration: none; letter-spacing: -.03em; }
 .brand-mark { display: inline-grid; place-items: center; width: 35px; height: 35px; margin-right: 7px; color: white; background: #6564de; border-radius: 11px; font-size: 24px; }
-.github { font-size: 14px; font-weight: 700; text-decoration: none; }
+.scorecard, .github { font-size: 14px; font-weight: 700; text-decoration: none; }
 .intro { padding: 60px 0 86px; }
 .eyebrow, .number { color: #6a67d8; font-size: 12px; font-weight: 800; letter-spacing: .14em; }
 h1 { margin: 16px 0; font-size: clamp(32px, 4vw, 54px); line-height: 1.3; letter-spacing: -.04em; }
@@ -29,7 +30,7 @@ h1 em { font-style: normal; color: #6663d9; }
 .card h2 { font-size: 21px; margin: 2px 0 0; overflow-wrap: anywhere; }
 .links { display: flex; flex-wrap: wrap; gap: 7px; }
 .links a { color: #5756bb; background: #f0f0ff; border-radius: 8px; padding: 5px 10px; text-decoration: none; font-size: 12px; font-weight: 800; }
-.links a:hover, .github:hover { text-decoration: underline; }
+.links a:hover, .scorecard:hover, .github:hover { text-decoration: underline; }
 .panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .panel { min-width: 0; border: 1px solid #e8ebf3; border-radius: 12px; overflow: hidden; background: #fafbfe; }
 .panel-label { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #f2f4fa; color: #56647d; font-size: 12px; font-weight: 800; }
@@ -46,6 +47,8 @@ footer a { color: #6663d9; }
 }
 @media (max-width: 560px) {
   .wrap { width: calc(100% - 28px); }
+  nav { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .nav-links { margin-left: 42px; }
   .intro { padding: 42px 0 60px; }
   .section-heading, .card-heading { align-items: flex-start; flex-direction: column; }
   .card { padding: 16px; }

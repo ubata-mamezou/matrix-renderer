@@ -1,0 +1,107 @@
+name: Publish GitHub Pages
+
+on:
+  workflow_dispatch:
+  branch_protection_rule:
+  schedule:
+    - cron: '0 0 * * *' # 毎日0時（日本時間）に公開
+      timezone: 'Asia/Tokyo'
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  showcase:
+    uses: ./.github/workflows/_showcase.yaml
+    permissions:
+      contents: read
+
+  scorecard:
+    uses: ./.github/workflows/_scorecard.yaml
+    permissions:
+      contents: read
+      id-token: write
+      security-events: write
+
+  publish:
+    needs: [showcase, scorecard]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download showcase site
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: showcase-site-${{ github.run_id }}
+          path: ${{ runner.temp }}/showcase
+
+      - name: Download Scorecard JSON
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: scorecard-json-${{ github.run_id }}
+          path: ${{ runner.temp }}/scorecard
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Set Scorecard date
+        id: date
+        run: echo "value=$(TZ=Asia/Tokyo date +'%F')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Scorecard history
+        run: |
+          if git ls-remote --exit-code origin refs/heads/scorecard-history >/dev/null; then
+            git fetch --no-tags origin scorecard-history
+            git worktree add --detach "$RUNNER_TEMP/scorecard-history" FETCH_HEAD
+            if [ -f "$RUNNER_TEMP/scorecard-history/scorecard/history.json" ]; then
+              cp "$RUNNER_TEMP/scorecard-history/scorecard/history.json" scorecard/history.json
+            fi
+          else
+            git worktree add --detach "$RUNNER_TEMP/scorecard-history" HEAD
+          fi
+
+      - name: Build Scorecard history page
+        env:
+          SCORECARD_DATE: ${{ steps.date.outputs.value }}
+        run: node showcase/scorecard.js "$RUNNER_TEMP/scorecard/results.json" scorecard/history.json "$RUNNER_TEMP/showcase/scorecard" "$SCORECARD_DATE"
+
+      - name: Save Scorecard history
+        run: |
+          history_worktree="$RUNNER_TEMP/scorecard-history"
+          mkdir -p "$history_worktree/scorecard"
+          cp scorecard/history.json "$history_worktree/scorecard/history.json"
+          git -C "$history_worktree" config user.name "github-actions[bot]"
+          git -C "$history_worktree" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$history_worktree" add -- scorecard/history.json
+          if ! git -C "$history_worktree" diff --cached --quiet; then
+            git -C "$history_worktree" commit -m "chore: update scorecard history"
+            git -C "$history_worktree" push origin HEAD:refs/heads/scorecard-history
+          fi
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ runner.temp }}/showcase
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

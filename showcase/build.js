@@ -58,7 +58,7 @@ export async function buildShowcase(examplesDir, siteDir, version) {
 <body>
   <header class="hero">
     <div class="wrap">
-      <nav><a class="brand" href="https://github.com/ubata-mamezou/matrix-renderer"><span class="brand-mark">▦</span> matrix-renderer</a><a class="github" href="https://github.com/ubata-mamezou/matrix-renderer">GitHub ↗</a></nav>
+      <nav><a class="brand" href="https://github.com/ubata-mamezou/matrix-renderer"><span class="brand-mark">▦</span> matrix-renderer</a><div class="nav-links"><a class="scorecard" href="scorecard/">OpenSSF Scorecard ↗</a><a class="github" href="https://github.com/ubata-mamezou/matrix-renderer">GitHub ↗</a></div></nav>
       <div class="intro"><span class="eyebrow">YAML IN, IDEAS OUT ✨</span><h1>ちょっと便利な、<br><em>マトリクス図</em>のサンプル集。</h1><p>YAMLから、わかりやすい図を。<br>入力と、できあがった PNG・SVG を見比べてみよう。</p>
         <div class="meta"><span class="version">● matrix-renderer v${safeVersion}</span><span>${cards.length} examples</span></div>
       </div>

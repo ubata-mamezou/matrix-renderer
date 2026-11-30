@@ -48,8 +48,9 @@ Reusable workflow file names start with `_` to distinguish them from entry-point
 |---|---|
 | [build.yaml](../../.github/workflows/build.yaml) | Calls the shared version resolution and build verification workflows for all PRs targeting `main`. |
 | [publish.yaml](../../.github/workflows/publish.yaml) | Runs shared checks on a push to `main` or a manual run, and releases when the release conditions are met. |
-| [showcase.yaml](../../.github/workflows/showcase.yaml) | Generates example images and publishes the showcase to GitHub Pages. |
-| [scorecard.yaml](../../.github/workflows/scorecard.yaml) | Runs OpenSSF Scorecard on a schedule or on demand to evaluate supply chain security. |
+| [pages.yaml](../../.github/workflows/pages.yaml) | Runs daily, on pushes to `main`, or manually; builds the showcase and Scorecard in parallel and publishes them together to GitHub Pages. |
+| [_showcase.yaml](../../.github/workflows/_showcase.yaml) | Runs via `workflow_call` and builds the showcase artifact. |
+| [_scorecard.yaml](../../.github/workflows/_scorecard.yaml) | Runs via `workflow_call` or on branch protection rule changes to evaluate supply chain security. |
 | [_build.yaml](../../.github/workflows/_build.yaml) | Runs via `workflow_call` and performs verification, CodeQL analysis, and optional Node.js compatibility checks. It does not return a version. |
 | [_version-resolver.yaml](../../.github/workflows/_version-resolver.yaml) | Runs via `workflow_call` and returns the current version and whether it changed since before the push. |
 
@@ -83,15 +84,15 @@ gh attestation verify "$PACKAGE" \
 
 In the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. Before publishing, verify that the files to be published do not contain sensitive information.
 
-[showcase.yaml](../../.github/workflows/showcase.yaml) updates the showcase when changes to `examples/`, `showcase/`, or the workflow itself are pushed to `main`, or when run manually. It fetches the latest published npm version at run time and uses it to generate the examples. The `Test showcase generation` and `Build showcase page` steps are specific to the showcase.
+[pages.yaml](../../.github/workflows/pages.yaml) runs daily at 00:00 Japan time, on every push to `main`, or manually. It runs [_showcase.yaml](../../.github/workflows/_showcase.yaml) and [_scorecard.yaml](../../.github/workflows/_scorecard.yaml) in parallel, then combines their outputs into one Pages artifact after both finish successfully. The showcase build fetches the latest published npm version and uses it to generate the examples.
 
-Publishing a new npm version does not automatically update the showcase. Run the **Publish showcase** workflow manually if needed.
+The Scorecard page displays the aggregate score for the latest five calendar days and the latest check results. Daily history is stored on the `scorecard-history` branch, so the Pages workflow requires `contents: write`. Publishing a new npm version does not automatically update the showcase; run **Publish GitHub Pages** manually if needed.
 
 ### OpenSSF Scorecard
 
-[scorecard.yaml](../../.github/workflows/scorecard.yaml) runs on pushes to `main`, changes to branch protection rules, every Monday at 01:30 UTC (10:30 Japan Standard Time), or when manually triggered in Actions. PRs do not trigger it directly.
+[_scorecard.yaml](../../.github/workflows/_scorecard.yaml) is called by the Pages workflow and also runs independently when branch protection rules change. PRs do not trigger it directly.
 
-The results are stored in SARIF format in the `scorecard-results` artifact for five days and uploaded to GitHub code scanning. `publish_results: true` makes the Scorecard results public. Check the Actions run log, the artifact, or the GitHub **Security** tab for results and failure details. Code scanning requires repository support and configuration. See the [OpenSSF Scorecard Action](https://github.com/ossf/scorecard-action) for details about the checks.
+SARIF results are stored in the `scorecard-results` artifact for five days and uploaded to GitHub code scanning. A separate JSON result containing the aggregate score is also generated for the Pages history. `publish_results: true` makes the Scorecard results public. Check the Actions run log, the artifact, or the GitHub **Security** tab for results and failure details. Code scanning requires repository support and configuration. See the [OpenSSF Scorecard Action](https://github.com/ossf/scorecard-action) for details about the checks.
 
 ### Optional Node.js Compatibility Checks
 
