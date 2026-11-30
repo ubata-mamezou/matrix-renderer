@@ -80,6 +80,25 @@ async function readHistory(path) {
   }
 }
 
+function renderCheckSparkline(name, observations, dates) {
+  let pathData = "";
+  let markers = "";
+  let previous = false;
+  for (const [index, score] of observations.entries()) {
+    if (score === null || score < 0) {
+      previous = false;
+      continue;
+    }
+
+    const x = 4 + index * 23;
+    const y = 26 - score * 2.2;
+    pathData += `${previous ? ` L ${x} ${y}` : `M ${x} ${y}`}`;
+    markers += `<circle cx="${x}" cy="${y}" r="2.5"><title>${dates[index]}: ${score}</title></circle>`;
+    previous = true;
+  }
+  return `<svg class="sparkline" viewBox="0 0 100 30" role="img" aria-label="${escapeHtml(name)} のスコア推移"><path d="${pathData}" />${markers}</svg>`;
+}
+
 function renderPage(history, date) {
   const start = new Date(`${date}T00:00:00Z`).getTime() - (HISTORY_DAYS - 1) * DAY_MS;
   const dates = Array.from({ length: HISTORY_DAYS }, (_, index) =>
@@ -135,13 +154,14 @@ function renderPage(history, date) {
     const deltaLabel = delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}`;
     const latestReason = latest?.checks.find((check) => check.name === name)?.reason ?? "—";
     const cells = observations.map((score) => {
-      const value = score === null ? "—" : score === -1 ? "判定不能" : `${score}/10`;
+      const value = score === null ? "—" : score === -1 ? "判定不能" : score;
       return `<td>${value}</td>`;
     }).join("");
-    return `<tr><th scope="row">${escapeHtml(name)}</th>${cells}<td>${deltaLabel}</td><td>${escapeHtml(latestReason)}</td></tr>`;
+    const sparkline = renderCheckSparkline(name, observations, dates);
+    return `<tr><th scope="row">${escapeHtml(name)}</th><td>${sparkline}</td>${cells}<td>${deltaLabel}</td><td>${escapeHtml(latestReason)}</td></tr>`;
   }).join("\n");
   const table = rows
-    ? `<div class="table-wrap"><table><thead><tr><th>チェック</th>${dates.map((day) => `<th>${day.slice(5)}</th>`).join("")}<th>変化</th><th>最新の理由</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead><tr><th>チェック</th><th>推移</th>${dates.map((day) => `<th>${day.slice(5)}</th>`).join("")}<th>変化</th><th>最新の理由</th></tr></thead><tbody>${rows}</tbody></table></div>`
     : "<p>チェック結果がありません。</p>";
 
   return `<!doctype html>
@@ -162,12 +182,15 @@ function renderPage(history, date) {
     svg { width: 100%; height: auto; overflow: visible; }
     svg line { stroke: #dce4ec; }
     svg text { fill: #536273; font-size: 12px; }
-    path { fill: none; stroke: #1769aa; stroke-width: 3; }
+    .score-chart path { fill: none; stroke: #1769aa; stroke-width: 3; }
     circle { fill: #1769aa; }
+    .sparkline { display: block; width: 140px; min-width: 140px; height: 36px; }
+    .sparkline path { fill: none; stroke: #6564de; stroke-width: 2; }
+    .sparkline circle { fill: #6564de; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th, td { padding: .65rem; border-bottom: 1px solid #e6ebf0; vertical-align: top; }
-    td:nth-child(2) { white-space: nowrap; }
+    td:nth-child(n+3):nth-child(-n+7) { white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -177,15 +200,15 @@ function renderPage(history, date) {
     <p>直近5日間の総合スコアと、チェックごとのスコア変遷です。</p>
     <section class="card" aria-labelledby="history-heading">
       <h2 id="history-heading">スコア推移</h2>
-      <p class="score">${latestScore}<small> / 10 ・ ${date}</small></p>
-      <svg viewBox="0 0 600 270" role="img" aria-label="直近5日間のScorecardスコア推移。縦軸は0から10。">
+      <p class="score">${latestScore}<small> ・ ${date}</small></p>
+      <svg class="score-chart" viewBox="0 0 600 270" role="img" aria-label="直近5日間のScorecardスコア推移。縦軸は0から10。">
         ${grid}<path d="${pathData}" />
         ${markers}${labels}
       </svg>
     </section>
     <section class="card" aria-labelledby="checks-heading">
       <h2 id="checks-heading">チェック別スコアの変遷</h2>
-      <p>「変化」は期間内で最初に計測できたスコアから最新スコアへの差分です。判定不能は Scorecard の値 -1 を示します。</p>
+      <p>「変化」は期間内で最初に計測できたスコアから最新スコアへの差分です。判定不能は Scorecard の値 -1 を示します。スコアは10点満点です。</p>
       ${table}
     </section>
   </main>
