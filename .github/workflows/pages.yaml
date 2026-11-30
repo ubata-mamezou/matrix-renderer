@@ -9,18 +9,22 @@ on:
   push:
     branches: [main]
 
+# 既定では全権限を無効にし、jobごとに必要な権限だけを付与する
 permissions: {}
 
+# 履歴branch更新とPages deploymentが競合しないよう直列化し、実行中のrunはキャンセルしない
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
+  # サンプル画像とショーケースHTMLを生成して成果物として保存する
   showcase:
     uses: ./.github/workflows/_showcase.yaml
     permissions:
       contents: read
 
+  # SARIFによるCode Scanningを行い、ページ用のスコアJSONも保存する
   scorecard:
     uses: ./.github/workflows/_scorecard.yaml
     permissions:
@@ -28,42 +32,49 @@ jobs:
       id-token: write
       security-events: write
 
+  # 両方の成果物ができてから履歴ページと公開用サイトを組み立てる
   publish:
     needs: [showcase, scorecard]
     runs-on: ubuntu-latest
     permissions:
-      actions: read
-      contents: write
-      pages: write
-      id-token: write
+      actions: read # 同一runのbuild artifactをダウンロードする
+      contents: write # scorecard-history branchへ日次履歴を保存する
+      pages: write # Pages deploymentを作成する
+      id-token: write # Pages deploymentのOIDC認証に使う
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # ページ生成スクリプトと履歴データの初期ファイルを取得する
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # 並列ジョブが生成したショーケースのHTMLと画像を受け取る
       - name: Download showcase site
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: showcase-site-${{ github.run_id }}
           path: ${{ runner.temp }}/showcase
 
+      # 並列のScorecardジョブが出力したJSONを受け取る
       - name: Download Scorecard JSON
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: scorecard-json-${{ github.run_id }}
           path: ${{ runner.temp }}/scorecard
 
+      # Scorecard履歴ページ生成スクリプトの実行環境を用意する
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
+      # 履歴キーに使う日本時間の日付を取得する
       - name: Set Scorecard date
         id: date
         run: echo "value=$(TZ=Asia/Tokyo date +'%F')" >> "$GITHUB_OUTPUT"
 
+      # 既存ならscorecard-historyから履歴を戻し、初回は現在のcommitを作業ツリーとして使う
       - name: Restore Scorecard history
         run: |
           if git ls-remote --exit-code origin refs/heads/scorecard-history >/dev/null; then
@@ -76,11 +87,13 @@ jobs:
             git worktree add --detach "$RUNNER_TEMP/scorecard-history" HEAD
           fi
 
+      # 当日の結果を履歴へ反映し、Scorecardページと公開用JSONを生成する
       - name: Build Scorecard history page
         env:
           SCORECARD_DATE: ${{ steps.date.outputs.value }}
         run: node showcase/scorecard.js "$RUNNER_TEMP/scorecard/results.json" scorecard/history.json "$RUNNER_TEMP/showcase/scorecard" "$SCORECARD_DATE"
 
+      # 更新した履歴だけを専用ブランチへ保存し、次回実行に引き継ぐ
       - name: Save Scorecard history
         run: |
           history_worktree="$RUNNER_TEMP/scorecard-history"
@@ -94,14 +107,17 @@ jobs:
             git -C "$history_worktree" push origin HEAD:refs/heads/scorecard-history
           fi
 
+      # リポジトリのPages設定を読み込み、デプロイに必要な情報を準備する
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
+      # ショーケースとScorecardページを一つのPages artifactにまとめる
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: ${{ runner.temp }}/showcase
 
+      # 作成したartifactをGitHub Pagesへデプロイする
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
