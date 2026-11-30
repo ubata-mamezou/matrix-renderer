@@ -1,24 +1,10 @@
-name: Publish showcase
+name: Reusable showcase
 
-# サンプルやページの変更時と、手動実行時に再生成する
 on:
-  schedule:
-    - cron: '0 0 * * *' # 毎日0時に実行
-  push:
-    branches: [main]
-    paths:
-      - 'examples/**'
-      - 'showcase/**'
-      - '.github/workflows/showcase.yaml'
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  # Pagesへの同時デプロイを避ける
-  group: pages-showcase
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -78,28 +64,9 @@ jobs:
           RENDERER_VERSION: ${{ steps.render.outputs.version }}
         run: node showcase/build.js examples "$RUNNER_TEMP/showcase" "$RENDERER_VERSION"
 
-      # 以下はGitHub Pagesへの公開に必要なステップ
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-
-      - name: Upload GitHub Pages artifact
-        # 画像とHTMLをまとめてPages公開用アーティファクトにする
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+      - name: Upload showcase site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: showcase-site-${{ github.run_id }}
           path: ${{ runner.temp }}/showcase
-
-  deploy:
-    # ビルドが成功した場合のみ、Pagesにデプロイする
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      # Pagesへの公開とデプロイ認証に必要な権限
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+          if-no-files-found: error

@@ -2,8 +2,11 @@
     "cSpell.words": [
         "noto",
         "nullglob",
+        "ossf",
         "pipefail",
         "RRGGBB",
-        "shopt"
+        "SARIF",
+        "shopt",
+        "sigstore"
     ]
 }

@@ -99,7 +99,7 @@ npx matrix-renderer render -- example.yaml --out output/rename --out-type svg --
 
 ### GitHub Actionsへの組み込み例
 
-[ショーケースのワークフロー](.github/workflows/showcase.yaml)は、ご自身のリポジトリで画像生成を自動化するときの参考にできます。
+[ショーケースのワークフロー](.github/workflows/_showcase.yaml)は、ご自身のリポジトリで画像生成を自動化するときの参考にできます。
 * チェックアウト、Node.jsの準備、`Render examples with the published package` ステップを参照し、入力パスや起動条件を用途に合わせて変更してください。
 * 日本語を含むPNGには、日本語フォントの準備も必要です。  
 
