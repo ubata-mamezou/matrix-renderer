@@ -40,10 +40,13 @@ test("Scorecard JSON を直近5日分の履歴とグラフページに変換す�
   assert.match(html, /8\.5/);
   assert.match(html, /Binary-Artifacts/);
   assert.match(html, /CI-Tests/);
-  assert.match(html, /4\/10/);
-  assert.match(html, /6\/10/);
-  assert.match(html, /7\/10/);
+  assert.match(html, /<td>4<\/td>/);
+  assert.match(html, /<td>6<\/td>/);
+  assert.match(html, /<td>7<\/td>/);
   assert.match(html, /\+3/);
+  assert.match(html, /スコアは10点満点です/);
+  assert.match(html, /class="sparkline"/);
+  assert.match(html, /CI-Tests のスコア推移/);
   assert.match(html, /判定不能/);
   assert.match(html, /&lt;script&gt;alert\(&#39;x&#39;\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/i);
