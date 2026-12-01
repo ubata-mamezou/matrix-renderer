@@ -34,6 +34,9 @@ matrix-rendererは、プレーンなYAMLテキストをGitで管理するだけ�
 
 ![sample](output/landscape.png)
 
+[ショーケース](https://ubata-mamezou.github.io/matrix-renderer/)
+[OpenSSFスコア変遷](https://ubata-mamezou.github.io/matrix-renderer/scorecard/)
+
 **指定可能な値**
 * タイトル
 * イメージ幅

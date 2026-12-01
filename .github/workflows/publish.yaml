@@ -12,12 +12,15 @@ on:
         default: false
 
 permissions:
+  # 既定権限は読み取り専用。Release作成などの書き込み権限はrelease jobだけに付与する
   contents: read
 
 jobs:
+  # 現在のバージョンと、push前から変更されたかどうかを調べる
   version:
     uses: ./.github/workflows/_version-resolver.yaml
 
+  # リリース前にビルド・テスト・セキュリティ検証を完了させる
   build:
     uses: ./.github/workflows/_build.yaml
     permissions:
@@ -27,6 +30,7 @@ jobs:
     with:
       run_node_matrix: ${{ github.event_name == 'workflow_dispatch' && inputs.run_node_matrix || false }}
 
+  # mainへのpushでバージョンが変わった場合だけ、検証後にリリース処理へ進む
   release:
     name: Create release and stage package
     if: github.event_name == 'push' && needs.version.outputs.version_changed == 'true'
@@ -35,26 +39,32 @@ jobs:
       - build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: write # GitHub Releaseとその添付ファイルを作成する
+      id-token: write # GitHub OIDCでこのworkflowの実行主体を証明する短期トークンを取得する
+      attestations: write # 生成したprovenanceをGitHub Attestationsへ登録する
     steps:
-      - name: Checkout release tag
+      # リリース対象となったmainのコミットを取得する
+      - name: Checkout release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # npmへ公開する際に使うレジストリ設定を加えてNode.jsを用意する
       - name: Setup Node.js with npm registry
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          # 後続のnpmコマンドがnpmjs.orgを使うよう設定する
           registry-url: https://registry.npmjs.org
 
+      # lockfileどおりに依存関係を入れ、install lifecycle scriptは実行しない
       - name: Install locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
 
+      # lifecycle scriptを実行せずnpmアーカイブを作成し、実際の出力ファイル名を後続へ渡す
       - name: Pack npm package
         id: package
         run: |
           set -euo pipefail
+          # --jsonの出力からファイル名を取り、バージョン文字列からの推測を避ける
           PACKAGE_FILE="$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" --json | jq -r '.[0].filename')"
           if [[ -z "$PACKAGE_FILE" || "$PACKAGE_FILE" == "null" ]]; then
             echo "npm pack did not produce a package file" >&2
@@ -64,12 +74,16 @@ jobs:
           PACKAGE_PATH="$RUNNER_TEMP/$PACKAGE_FILE"
           echo "path=$PACKAGE_PATH" >> "$GITHUB_OUTPUT"
 
+      # 対象のnpmアーカイブに対するSLSA provenanceを生成し、GitHub Attestationsへ登録する
+      # OIDC identityにより、どのworkflow実行がこの成果物を作ったか検証できる
       - name: Attest npm package provenance
         id: attest
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
+          # npm packで作成したtarballそのものをprovenanceのsubjectにする
           subject-path: ${{ steps.package.outputs.path }}
 
+      # 署名済みprovenance bundleを検証してからRelease添付用の名前でコピーする
       - name: Verify attestation and prepare release assets
         id: release-assets
         env:
@@ -78,13 +92,17 @@ jobs:
         run: |
           set -euo pipefail
           BUNDLE_PATH="${PACKAGE_PATH}.sigstore.json"
+          # bundle内のsubjectがこのtarballと一致し、指定repoのpublish.yamlが署名したことを検証する
           gh attestation verify "$PACKAGE_PATH" \
             --bundle "$BUNDLE_SOURCE" \
             --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yaml"
+          # 検証済みbundleをReleaseへ添付し、次のstepで使うパスを出力する
           cp "$BUNDLE_SOURCE" "$BUNDLE_PATH"
           echo "bundle_path=$BUNDLE_PATH" >> "$GITHUB_OUTPUT"
 
+      # --generate-notesは.github/release.ymlのカテゴリ設定を使い、前回release以降のPRを列挙する
+      # 既存Releaseではノートを作り直さず、パッケージとbundleだけを置き換える
       - name: Publish GitHub release assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,5 +122,6 @@ jobs:
             gh release upload "$TAG" "$PACKAGE_PATH" "$BUNDLE_PATH" --clobber
           fi
 
+      # パッケージを最終公開前のレビュー用ステージングへ送る
       - name: Stage package for review
         run: npm stage publish

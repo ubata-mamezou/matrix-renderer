@@ -4,7 +4,7 @@ on:
   workflow_call:
     outputs:
       version_changed:
-        description: Whether the package version changed on push
+        description: Whether package.json version changed on push; false for other events or when the previous version is unavailable
         value: ${{ jobs.version.outputs.version_changed }}
       version:
         description: Current package version
@@ -21,16 +21,19 @@ jobs:
       version_changed: ${{ steps.version.outputs.changed }}
       version: ${{ steps.version.outputs.current }}
     steps:
+      # push前のpackage.jsonも比較できるよう、コミット履歴をすべて取得する
       - name: Checkout full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
+      # package.jsonのバージョンを読み取るNode.jsを用意する
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
+      # push前後のpackage.json.versionを比較し、現在のバージョンと変更有無を呼び出し元へ返す
       - name: Detect package version change
         id: version
         env:

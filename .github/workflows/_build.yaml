@@ -17,32 +17,41 @@ jobs:
     name: Build, Test and Verify
     runs-on: ubuntu-latest
     steps:
+      # 検証対象のコミットを取得する
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # lint・テスト・描画で共通利用するNode.jsを用意する
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
+      # lockfileどおりの依存関係を、install時スクリプトを実行せずに入れる
       - name: Install locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
 
+      # Biomeでソースとテストの静的な問題を検出する
       - name: Run static analysis
         run: npm run lint
 
+      # 単体テストと振る舞いテストを実行する
       - name: Run tests
         run: npm test
 
+      # npmパッケージに付与された署名とprovenanceを検証する
       - name: Verify npm signatures and provenance
         run: npm audit signatures
 
+      # 既知の脆弱性を監査し、高リスク以上があれば失敗させる
       - name: Audit known vulnerabilities
         run: npm audit --audit-level=high
 
+      # サンプル定義からPNG・SVGを描画し、レンダリング経路も検証する
       - name: Render examples
         run: npm run render:examples
 
+      # 公開パッケージに含まれるファイル一覧を確認する
       - name: Verify package contents
         run: npm pack --dry-run
 
@@ -54,19 +63,23 @@ jobs:
       contents: read
       security-events: write
     steps:
+      # CodeQL解析対象のコミットを取得する
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # JavaScript用CodeQLデータベースの作成を開始する
       - name: Initialize CodeQL
         uses: github/codeql-action/init@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
         with:
           languages: javascript
 
+      # CodeQLで解析し、結果をGitHub Code Scanningへ送信する
       - name: Analyze
         uses: github/codeql-action/analyze@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
 
   node-compatibility:
     name: Optional Node.js ${{ matrix.node-version }} verification
+    # 手動実行でrun_node_matrixを有効にした場合だけ、Node.js 24/26の追加検証を行う
     if: github.event_name == 'workflow_dispatch' && inputs.run_node_matrix
     runs-on: ubuntu-latest
     strategy:
@@ -74,19 +87,24 @@ jobs:
       matrix:
         node-version: [24, 26]
     steps:
+      # 各matrix jobで同じコミットを検証する
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # matrixで指定したNode.jsバージョンをインストールする
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
 
+      # Node.jsバージョンごとにlockfileの依存関係をインストールする
       - name: Install locked dependencies without lifecycle scripts
         run: npm ci --ignore-scripts
 
+      # Node.jsバージョンごとの互換性をテストする
       - name: Run tests
         run: npm test
 
+      # 対象Node.jsでもサンプル描画が完了することを確かめる
       - name: Render examples
         run: npm run render:examples

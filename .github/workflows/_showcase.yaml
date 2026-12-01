@@ -10,9 +10,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # examplesとショーケース生成コードを取得する
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # ショーケース生成スクリプトを実行するNode.jsを用意する
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -28,7 +30,7 @@ jobs:
       - name: Test showcase generation
         run: node --test test/showcase.test.js
 
-      # ここまでのチェックアウト・Node.js・フォント準備と、このステップで画像を生成する
+      # npmの公開最新版を使い、examples内のYAMLをPNGとSVGに描画する
       - name: Render examples with the published package
         id: render
         env:
@@ -58,12 +60,13 @@ jobs:
           # ショーケースのバージョン表示に引き渡す
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      # ショーケース専用のHTML生成。画像生成だけならこのステップは不要
+      # 描画した画像と入力YAMLから、公開用のショーケースHTMLを生成する
       - name: Build showcase page
         env:
           RENDERER_VERSION: ${{ steps.render.outputs.version }}
         run: node showcase/build.js examples "$RUNNER_TEMP/showcase" "$RENDERER_VERSION"
 
+      # Pages統合ジョブが受け取れるよう、サイト一式をartifactにする
       - name: Upload showcase site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
