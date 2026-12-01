@@ -201,9 +201,9 @@
         "reason": "update tool detected"
       },
       {
-        "name": "Dangerous-Workflow",
-        "score": 10,
-        "reason": "no dangerous workflow patterns detected"
+        "name": "Code-Review",
+        "score": 0,
+        "reason": "Found 0/30 approved changesets -- score normalized to 0"
       },
       {
         "name": "Maintained",
@@ -211,9 +211,9 @@
         "reason": "project was created within the last 90 days. Please review its contents carefully"
       },
       {
-        "name": "Code-Review",
-        "score": 0,
-        "reason": "Found 0/30 approved changesets -- score normalized to 0"
+        "name": "Binary-Artifacts",
+        "score": 10,
+        "reason": "no binaries found in the repo"
       },
       {
         "name": "Security-Policy",
@@ -221,14 +221,9 @@
         "reason": "security policy file detected"
       },
       {
-        "name": "Binary-Artifacts",
+        "name": "Dangerous-Workflow",
         "score": 10,
-        "reason": "no binaries found in the repo"
-      },
-      {
-        "name": "Pinned-Dependencies",
-        "score": 10,
-        "reason": "all dependencies are pinned"
+        "reason": "no dangerous workflow patterns detected"
       },
       {
         "name": "Token-Permissions",
@@ -236,14 +231,14 @@
         "reason": "GitHub workflow tokens follow principle of least privilege"
       },
       {
+        "name": "Pinned-Dependencies",
+        "score": 10,
+        "reason": "all dependencies are pinned"
+      },
+      {
         "name": "Vulnerabilities",
         "score": 10,
         "reason": "0 existing vulnerabilities detected"
-      },
-      {
-        "name": "License",
-        "score": 10,
-        "reason": "license file detected"
       },
       {
         "name": "CII-Best-Practices",
@@ -251,14 +246,14 @@
         "reason": "no effort to earn an OpenSSF best practices badge detected"
       },
       {
+        "name": "SAST",
+        "score": 8,
+        "reason": "SAST tool detected but not run on all commits"
+      },
+      {
         "name": "Packaging",
         "score": 10,
         "reason": "packaging workflow detected"
-      },
-      {
-        "name": "Fuzzing",
-        "score": 10,
-        "reason": "project is fuzzed"
       },
       {
         "name": "Signed-Releases",
@@ -266,19 +261,24 @@
         "reason": "1 out of the last 1 releases have a total of 1 signed artifacts."
       },
       {
-        "name": "Branch-Protection",
-        "score": 9,
-        "reason": "branch protection is not maximal on development and all release branches"
-      },
-      {
-        "name": "SAST",
-        "score": 8,
-        "reason": "SAST tool detected but not run on all commits"
-      },
-      {
         "name": "Contributors",
         "score": 0,
         "reason": "project has 0 contributing companies or organizations -- score normalized to 0"
+      },
+      {
+        "name": "License",
+        "score": 10,
+        "reason": "license file detected"
+      },
+      {
+        "name": "Fuzzing",
+        "score": 10,
+        "reason": "project is fuzzed"
+      },
+      {
+        "name": "Branch-Protection",
+        "score": 9,
+        "reason": "branch protection is not maximal on development and all release branches"
       },
       {
         "name": "CI-Tests",
