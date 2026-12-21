@@ -1,6 +1,6 @@
 {
   "name": "matrix-renderer",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Render 2D matrix diagrams (SVG/PNG) from YAML definitions.",
   "main": "src/cli.js",
   "type": "module",
@@ -45,11 +45,11 @@
     "access": "public"
   },
   "dependencies": {
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "yaml": "^2.8.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "fast-check": "4.10.2"
+    "@biomejs/biome": "2.6.11",
+    "fast-check": "4.11.0"
   }
 }
